@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Room · furniture search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:  #F6F6F3;   /* cool porcelain page */
+    --white:  #FFFFFF;
+    --stone:  #E4E1DB;   /* panels, dividers */
+    --ink:    #1F1B24;   /* aubergine ink: text, wordmark */
+    --muted:  #6C6871;
+    --patina: #2E5E5B;   /* actions, selected states, sizes */
+    --patina-soft: #E3ECEA;
+    --brass:  #9A7A45;   /* sale prices only */
+    --serif: "Bodoni Moda", "Didot", Georgia, serif;
+    --sans:  "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+    --r: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--patina); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+  /* ---------- top bar ---------- */
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(246,246,243,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--stone); }
+  .top-in { max-width: 1440px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 24px; }
+  .search input::placeholder { color: var(--muted); }
+  .mark { font: 500 30px/1 var(--serif); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+  .search { flex: 1; display: flex; align-items: center; background: var(--white); border: 1px solid var(--stone); border-radius: 999px; padding: 4px 4px 4px 20px; max-width: 760px; }
+  .search:focus-within { border-color: var(--patina); }
+  .search input { flex: 1; border: 0; background: none; font: 16px var(--sans); color: var(--ink); padding: 10px 0; outline: none; min-width: 0; }
+  .btn { border: 0; border-radius: 999px; background: var(--ink); color: var(--white); font: 500 14px var(--sans); padding: 11px 22px; cursor: pointer; }
+  .btn:hover { background: var(--patina); }
+  .filters-toggle { display: none; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 24px 28px 80px; display: grid; grid-template-columns: 272px minmax(0,1fr); gap: 36px; }
+
+  /* ---------- filters ---------- */
+  aside { position: sticky; top: 92px; align-self: start; max-height: calc(100vh - 110px); overflow-y: auto; overflow-x: hidden;
+    padding: 2px 14px 0 4px; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: var(--stone) transparent; }
+  aside::-webkit-scrollbar { width: 6px; }
+  aside::-webkit-scrollbar-thumb { background: var(--stone); border-radius: 3px; }
+  aside::-webkit-scrollbar-button { display: none; }
+  aside details { border-bottom: 1px solid var(--stone); padding: 14px 0; }
+  aside details:first-of-type { padding-top: 0; }
+  aside summary { list-style: none; cursor: pointer; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  aside summary::-webkit-details-marker { display: none; }
+  aside summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 18px; }
+  aside details[open] summary::after { content: "–"; }
+  .fbody { padding-top: 10px; display: grid; gap: 6px; }
+  .opt { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 3px 0; }
+  .opt input[type=checkbox], .opt input[type=radio] {
+    appearance: none; -webkit-appearance: none; flex: 0 0 18px; width: 18px; height: 18px; margin: 0;
+    border: 1.5px solid #B9B4AC; background: var(--white); border-radius: 4px; display: grid; place-items: center; cursor: pointer; }
+  .opt input[type=radio] { border-radius: 50%; }
+  .opt input:checked { background: var(--patina); border-color: var(--patina); }
+  .opt input[type=checkbox]:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .opt input[type=radio]:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+  .opt { min-height: 30px; }
+  .opt .n { margin-left: auto; color: var(--muted); font-size: 13px; }
+  aside input[type=text], aside input[type=number], aside select {
+    width: 100%; font: 14px var(--sans); color: var(--ink); background: var(--white);
+    border: 1px solid var(--stone); border-radius: var(--r); padding: 9px 10px; }
+  aside input:focus, aside select:focus { border-color: var(--patina); outline: none; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw { position: relative; }
+  .sw input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .sw span { display: block; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); box-shadow: inset 0 0 0 2px var(--paper); }
+  .sw input:checked + span { outline: 2px solid var(--patina); outline-offset: 2px; }
+  .sw input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .apply { width: 100%; }
+  .apply-bar { position: sticky; bottom: 0; background: var(--paper); padding: 14px 0 4px; }
+
+  /* ---------- results head ---------- */
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .count { font: 600 30px/1 var(--sans); letter-spacing: -.01em; }
+  .count small { font: 15px var(--sans); color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+  .sort { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .sort select { font: 14px var(--sans); border: 1px solid var(--stone); border-radius: 999px; padding: 8px 14px; background: var(--white); color: var(--ink); }
+  .stores { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .store { text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--stone); }
+  .store b { font-weight: 600; margin-left: 4px; }
+  .store:hover, .store.on { border-color: var(--patina); color: var(--patina); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 13px; font-weight: 500; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--patina-soft); color: var(--patina); }
+  .chip i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(46,94,91,.14); font-size: 12px; }
+  .chip:hover i { background: var(--patina); color: var(--white); }
+  .clear { font-size: 13px; color: var(--muted); }
+
+  /* ---------- cards ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 28px 22px; }
+  .card { text-decoration: none; display: flex; flex-direction: column; }
+  .ph { aspect-ratio: 4 / 3; background: var(--white); border-radius: var(--r); display: grid; place-items: center; overflow: hidden; }
+  .ph img { width: 100%; height: 100%; object-fit: contain; padding: 10px; transition: transform .35s ease; }
+  .card:hover .ph img { transform: scale(1.04); }
+  .meta { padding: 12px 2px 0; display: grid; gap: 4px; }
+  .shop { font-size: 12px; color: var(--muted); }
+  .title { font-weight: 500; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card:hover .title { text-decoration: underline; text-underline-offset: 3px; }
+  .price { font: 600 18px var(--sans); margin-top: 2px; }
+  .price.sale { color: var(--brass); }
+  .price s { font: 13px var(--sans); color: var(--muted); margin-left: 6px; }
+  .rating { font-size: 12px; color: var(--muted); }
+
+  /* sizes */
+  .plan { margin-top: 8px; padding: 10px 12px; background: var(--white); border-radius: var(--r); border: 1px solid var(--stone); }
+  .plan dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; align-items: baseline; }
+  .plan dt { color: var(--muted); font-size: 12px; }
+  .plan dd { margin: 0; font-weight: 600; color: var(--patina); }
+  .plan dd.none { color: var(--muted); font-weight: 400; }
+  .raw { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .pager { display: flex; gap: 6px; justify-content: center; margin: 48px 0 0; flex-wrap: wrap; }
+  .pager a, .pager span { min-width: 40px; text-align: center; padding: 9px 12px; border-radius: 999px; text-decoration: none; border: 1px solid var(--stone); background: var(--white); font-size: 14px; }
+  .pager span.cur { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .pager a:hover { border-color: var(--patina); color: var(--patina); }
+  .empty { padding: 80px 20px; text-align: center; }
+  .empty h2 { font: 400 32px var(--serif); margin: 0 0 8px; }
+  .empty p { color: var(--muted); margin: 0; }
+
+  .totop { position: fixed; right: 28px; bottom: 28px; z-index: 30; width: 52px; height: 52px; border-radius: 50%; border: 0;
+    background: var(--ink); color: var(--white); font-size: 20px; cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(31,27,36,.22); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s; }
+  .totop.show { opacity: 1; transform: none; pointer-events: auto; }
+  .totop:hover { background: var(--patina); }
+
+  /* ---------- small screens: filters become a drawer ---------- */
+  @media (max-width: 1000px) {
+    .search input { font-size: 15px; }
+  }
+  @media (max-width: 900px) {
+    .top-in { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+    .mark { font-size: 24px; }
+    .search { order: 3; flex-basis: 100%; max-width: none; }
+    .filters-toggle { display: inline-block; margin-left: auto; padding: 9px 16px; }
+    .wrap { grid-template-columns: 1fr; padding: 16px 16px 80px; }
+    aside { position: fixed; inset: 0 auto 0 0; width: min(340px, 88vw); max-height: none; top: 0; z-index: 40; background: var(--paper);
+      padding: 20px; transform: translateX(-102%); transition: transform .25s; box-shadow: 8px 0 30px rgba(0,0,0,.15); }
+    body.drawer aside { transform: none; }
+    .count { font-size: 24px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 22px 14px; }
+  }
+
+  .updated { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+  .loading { padding: 80px 20px; text-align: center; color: var(--muted); }
+  @media (max-width: 900px) { .updated { display: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="mark" href="./">Room</a>
+    <form class="search" id="searchform" role="search">
+      <input type="text" name="q" id="q" aria-label="Search furniture" placeholder="Search, e.g. king bed or desk 160x80">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <span class="updated" id="updated"></span>
+    <button class="btn filters-toggle" type="button" onclick="document.body.classList.toggle('drawer')">Filters</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside aria-label="Filters">
+    <form id="filters">
+      <details open>
+        <summary>Category</summary>
+        <div class="fbody"><select name="category" aria-label="Category" id="f-category"></select></div>
+      </details>
+      <details open>
+        <summary>Size</summary>
+        <div class="fbody">
+          <input type="text" name="sizes" id="f-sizes" placeholder="e.g. 160x80, 180x80" aria-label="Sizes in cm">
+          <label class="opt">Within ± <input type="number" name="tol" id="f-tol" min="0" max="50" style="width:64px"> cm</label>
+          <span class="hint">Matches the frame, or the mattress for beds. Order doesn’t matter.</span>
+        </div>
+      </details>
+      <details id="d-bed">
+        <summary>Bed size</summary>
+        <div class="fbody" id="f-bed"></div>
+      </details>
+      <details open>
+        <summary>Price (AED)</summary>
+        <div class="fbody pair">
+          <input type="number" name="price_min" id="f-pmin" placeholder="Min" aria-label="Minimum price">
+          <input type="number" name="price_max" id="f-pmax" placeholder="Max" aria-label="Maximum price">
+        </div>
+      </details>
+      <details open>
+        <summary>Store</summary>
+        <div class="fbody" id="f-vendor"></div>
+      </details>
+      <details id="d-colour">
+        <summary>Colour</summary>
+        <div class="fbody swatches" id="f-colour"></div>
+      </details>
+      <details id="d-more">
+        <summary>More</summary>
+        <div class="fbody">
+          <input type="text" name="text" id="f-text" placeholder="Words in the name, e.g. velvet" aria-label="Words in the name">
+          <label class="opt"><input type="checkbox" name="in_stock" id="f-stock" value="1"> In stock only</label>
+        </div>
+      </details>
+      <div class="apply-bar"><button class="btn apply" type="submit">Show results</button></div>
+    </form>
+  </aside>
+
+  <main id="main"><div class="loading">Loading furniture…</div></main>
+</div>
+
+<button class="totop" type="button" aria-label="Back to top" onclick="window.scrollTo({top:0})">↑</button>
+
+<script>
+const PAGE = 48;
+const HEX = {white:'#FFFFFF',black:'#1E1E1E',grey:'#9A9A9A',brown:'#7A5536',beige:'#D9C8AC',blue:'#3E5F8A',green:'#5C7A4E',red:'#A23B36',yellow:'#D9B44A',orange:'#C97A3A',pink:'#D9A3AE',purple:'#6E4F7E',gold:'#B8955A',silver:'#C4C6C8',multicolour:'conic-gradient(#A23B36,#D9B44A,#5C7A4E,#3E5F8A,#A23B36)'};
+const BEDS = [['queen','150–160 × 200'],['king','180 × 200'],['super_king','200 × 200']];
+const SORTS = {relevance:'Best match',price_asc:'Price, low to high',price_desc:'Price, high to low',rating:'Top rated',newest:'Newest'};
+let D, ROWS;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nice = v => v.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// ---------- query parser (same rules as query_parser.py) ----------
+const SIZE = /(\d{2,3})\s*(?:cm)?\s*[x×*X]\s*(\d{2,3})(?:\s*cm)?/gi;
+const BETWEEN = /\bbetween\s+(\d[\d,]*)\s*(?:aed|dhs|dirhams?)?\s+(?:and|to|-)\s+(\d[\d,]*)/i;
+const RANGE = /\b(\d[\d,]*)\s*(?:-|to)\s*(\d[\d,]*)\s*(?:aed|dhs|dirhams?)\b/i;
+const UNDER = /\b(?:under|below|less than|cheaper than|max|upto|up to|<)\s*(?:aed|dhs)?\s*(\d[\d,]*)/i;
+const OVER = /\b(?:over|above|more than|min|>)\s*(?:aed|dhs)?\s*(\d[\d,]*)/i;
+const BEDRX = [[/\bsuper[\s-]?king\b/i,'super_king'],[/\bking(?:[\s-]?size[d]?)?\b/i,'king'],[/\bqueen(?:[\s-]?size[d]?)?\b/i,'queen'],[/\bdouble\b/i,'double'],[/\bsingle\b|\btwin\b/i,'single']];
+const STOP = new Set('or and a an the for with in of aed dhs cm size sized price me show find i want need'.split(' '));
+const num = s => parseFloat(s.replace(/,/g, ''));
+function parseSizes(t) { return [...(t || '').matchAll(SIZE)].map(m => { const a = +m[1], b = +m[2]; return [Math.max(a, b), Math.min(a, b)]; }); }
+function parseQ(q) {
+  const o = {sizes: [], bed_size: null, price_min: null, price_max: null, colours: [], category: null, text: ''};
+  let s = ' ' + (q || '') + ' ';
+  const cut = m => { s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); };
+  o.sizes = parseSizes(s); s = s.replace(SIZE, ' ');
+  let m = s.match(BETWEEN) || s.match(RANGE);
+  if (m) { const v = [num(m[1]), num(m[2])].sort((a, b) => a - b); o.price_min = v[0]; o.price_max = v[1]; cut(m); }
+  if ((m = s.match(UNDER))) { o.price_max = num(m[1]); cut(m); }
+  if ((m = s.match(OVER))) { o.price_min = num(m[1]); cut(m); }
+  for (const [rx, b] of BEDRX) { if ((m = s.match(rx))) { o.bed_size = b; cut(m); break; } }
+  if ((m = s.match(D.catRx))) { o.category = D.keywords[m[1].toLowerCase()]; cut(m); }
+  if (o.bed_size && !o.category) o.category = 'bed';
+  for (const mm of [...s.matchAll(D.colRx)]) { const w = mm[1].toLowerCase(), c = D.synonyms[w] || w; if (!o.colours.includes(c)) o.colours.push(c); }
+  s = s.replace(D.colRx, ' ');
+  o.text = (s.match(/[A-Za-z][A-Za-z'-]*/g) || []).filter(w => !STOP.has(w.toLowerCase())).join(' ');
+  return o;
+}
+
+// ---------- state <-> URL ----------
+function readState() {
+  const p = new URLSearchParams(location.search);
+  const q = (p.get('q') || '').trim(), sort = p.get('sort') || 'relevance', page = Math.max(1, +p.get('page') || 1);
+  if (p.get('adv') !== '1') {
+    const x = parseQ(q);
+    return {...x, q, vendors: [], tol: D.tol, in_stock: false, sort, page};
+  }
+  const f = v => (v === null || v === '' || isNaN(+v)) ? null : +v;
+  return {q, text: (p.get('text') || '').trim(), vendors: p.getAll('vendor'), colours: p.getAll('colour'),
+    category: p.get('category') || null, sizes: parseSizes(p.get('sizes') || ''),
+    tol: f(p.get('tol')) ?? D.tol, bed_size: p.get('bed_size') || null,
+    price_min: f(p.get('price_min')), price_max: f(p.get('price_max')),
+    in_stock: p.get('in_stock') === '1', sort, page};
+}
+function toParams(st) {
+  const p = new URLSearchParams();
+  const add = (k, v) => { if (v !== null && v !== undefined && v !== '') p.append(k, v); };
+  add('q', st.q); add('text', st.text); add('category', st.category);
+  add('sizes', st.sizes.map(s => s.join('x')).join(', '));
+  if (st.sizes.length) add('tol', st.tol);
+  add('bed_size', st.bed_size); add('price_min', st.price_min); add('price_max', st.price_max);
+  st.colours.forEach(c => add('colour', c)); st.vendors.forEach(v => add('vendor', v));
+  if (st.in_stock) add('in_stock', '1');
+  if (st.sort !== 'relevance') add('sort', st.sort);
+  if (st.page > 1) add('page', st.page);
+  p.set('adv', '1');
+  return '?' + p.toString();
+}
+function go(url, keepScroll) { history.pushState(null, '', url); render(); if (!keepScroll) window.scrollTo({top: 0}); }
+const with_ = (st, over) => toParams({...st, page: 1, ...over});
+
+// ---------- search ----------
+function matPair(m) { const x = (m || '').match(/(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)/); if (!x) return null; const a = +x[1], b = +x[2]; return [Math.max(a, b), Math.min(a, b)]; }
+function search(st) {
+  const cats = st.category ? (D.groups[st.category] || [st.category]) : null;
+  const toks = (st.text.match(/[A-Za-z0-9]+/g) || []).map(t => new RegExp('\\b' + reEsc(t.toLowerCase())));
+  const vset = new Set(st.vendors);
+  const hit = [], counts = {};
+  for (const r of ROWS) {
+    if (st.price_min !== null && !(r.price >= st.price_min)) continue;
+    if (st.price_max !== null && !(r.price !== null && r.price <= st.price_max)) continue;
+    if (st.colours.length && !st.colours.includes(r.colour_norm)) continue;
+    if (cats && !cats.includes(r.category_norm)) continue;
+    if (st.bed_size && r.bed_size !== st.bed_size) continue;
+    if (st.in_stock && r.in_stock !== 1) continue;
+    if (st.sizes.length) {
+      const ok = st.sizes.some(([lo, sh]) =>
+        (r.dim_long_cm !== null && Math.abs(r.dim_long_cm - lo) <= st.tol && Math.abs(r.dim_short_cm - sh) <= st.tol) ||
+        (r.mat && Math.abs(r.mat[0] - lo) <= st.tol && Math.abs(r.mat[1] - sh) <= st.tol));
+      if (!ok) continue;
+    }
+    let score = 0;
+    if (toks.length) {
+      if (!toks.every(t => t.test(r.hay))) continue;
+      score = toks.filter(t => t.test(r.tl)).length;
+    }
+    counts[r.vendor] = (counts[r.vendor] || 0) + 1;
+    if (vset.size && !vset.has(r.vendor)) continue;
+    r._s = score; hit.push(r);
+  }
+  const nl = (a, b) => (a === null) - (b === null);
+  const by = {
+    relevance: (a, b) => (b._s - a._s) || (a.i - b.i),
+    price_asc: (a, b) => nl(a.price, b.price) || a.price - b.price,
+    price_desc: (a, b) => nl(a.price, b.price) || b.price - a.price,
+    rating: (a, b) => nl(a.rating, b.rating) || (b.rating - a.rating) || ((b.rating_count || 0) - (a.rating_count || 0)),
+    newest: (a, b) => (b.first_seen || '').localeCompare(a.first_seen || ''),
+  }[st.sort] || ((a, b) => a.i - b.i);
+  hit.sort(by);
+  return {hit, counts};
+}
+
+// ---------- render ----------
+function chips(st) {
+  const c = [];
+  if (st.text) c.push([`“${st.text}”`, with_(st, {text: ''})]);
+  if (st.category) c.push([nice(st.category), with_(st, {category: null})]);
+  st.sizes.forEach(([a, b]) => c.push([`${a} × ${b} cm ±${st.tol}`, with_(st, {sizes: st.sizes.filter(s => s[0] !== a || s[1] !== b)})]));
+  if (st.bed_size) c.push([nice(st.bed_size) + ' bed', with_(st, {bed_size: null})]);
+  if (st.price_min !== null) c.push([`From AED ${fmt(st.price_min)}`, with_(st, {price_min: null})]);
+  if (st.price_max !== null) c.push([`Up to AED ${fmt(st.price_max)}`, with_(st, {price_max: null})]);
+  st.colours.forEach(x => c.push([nice(x), with_(st, {colours: st.colours.filter(y => y !== x)})]));
+  st.vendors.forEach(v => c.push([D.labels[v], with_(st, {vendors: st.vendors.filter(y => y !== v)})]));
+  if (st.in_stock) c.push(['In stock', with_(st, {in_stock: false})]);
+  return c;
+}
+function card(r) {
+  const price = r.price !== null ? `AED ${fmt(r.price)}` : 'Price on site';
+  let plan = '';
+  if (r.category_norm === 'bed') {
+    plan = `<dt>Frame</dt>` + (r.dim_long_cm ? `<dd>${Math.round(r.dim_short_cm)} × ${Math.round(r.dim_long_cm)} cm</dd>` : `<dd class="none">Not listed</dd>`) +
+      `<dt>Mattress</dt>` + (r.mattress_cm ? `<dd>${esc(r.mattress_cm.replace('x', ' × '))} cm${r.bed_size ? ' · ' + nice(r.bed_size) : ''}</dd>` : `<dd class="none">Not listed</dd>`);
+  } else if (r.dim_long_cm) {
+    plan = `<dt>Footprint</dt><dd>${Math.round(r.dim_long_cm)} × ${Math.round(r.dim_short_cm)} cm</dd>` +
+      (r.height_cm ? `<dt>Height</dt><dd>${Math.round(r.height_cm)} cm</dd>` : '');
+  }
+  return `<a class="card" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">
+    <div class="ph">${r.image_url ? `<img src="${esc(r.image_url)}" alt="${esc(r.title)}" loading="lazy" referrerpolicy="no-referrer">` : ''}</div>
+    <div class="meta">
+      <div class="shop">${esc(D.labels[r.vendor])}${r.colour_raw ? ' · ' + esc(r.colour_raw) : ''}</div>
+      <div class="title">${esc(r.title)}</div>
+      <div class="price ${r.was_price ? 'sale' : ''}">${price}${r.was_price ? `<s>AED ${fmt(r.was_price)}</s>` : ''}</div>
+      ${r.rating ? `<div class="rating">★ ${r.rating.toFixed(1)}${r.rating_count ? ` (${r.rating_count})` : ''}</div>` : ''}
+      ${plan ? `<div class="plan"><dl>${plan}</dl></div>` : ''}
+      ${r.dims_raw ? `<div class="raw" title="As the store writes it">Store says: ${esc(r.dims_raw)}</div>` : ''}
+    </div></a>`;
+}
+function fillSidebar(st, counts) {
+  document.getElementById('q').value = st.q;
+  document.getElementById('f-category').innerHTML = `<option value="">All furniture</option>` +
+    D.categories.map(c => `<option value="${c}" ${c === st.category ? 'selected' : ''}>${nice(c)}</option>`).join('');
+  document.getElementById('f-sizes').value = st.sizes.map(s => s.join('x')).join(', ');
+  document.getElementById('f-tol').value = st.tol;
+  document.getElementById('f-bed').innerHTML = `<label class="opt"><input type="radio" name="bed_size" value="" ${!st.bed_size ? 'checked' : ''}> Any</label>` +
+    BEDS.map(([b, m]) => `<label class="opt"><input type="radio" name="bed_size" value="${b}" ${b === st.bed_size ? 'checked' : ''}> ${nice(b)} <span class="n">${m}</span></label>`).join('');
+  document.getElementById('d-bed').open = !!(st.bed_size || st.category === 'bed');
+  document.getElementById('f-pmin').value = st.price_min ?? '';
+  document.getElementById('f-pmax').value = st.price_max ?? '';
+  document.getElementById('f-vendor').innerHTML = D.vendors.map(v =>
+    `<label class="opt"><input type="checkbox" name="vendor" value="${v}" ${st.vendors.includes(v) ? 'checked' : ''}> ${D.labels[v]} <span class="n">${counts[v] || 0}</span></label>`).join('');
+  document.getElementById('f-colour').innerHTML = D.colours.map(c =>
+    `<label class="sw" title="${nice(c)}"><input type="checkbox" name="colour" value="${c}" aria-label="${c}" ${st.colours.includes(c) ? 'checked' : ''}><span style="background:${HEX[c]}"></span></label>`).join('');
+  document.getElementById('d-colour').open = st.colours.length > 0;
+  document.getElementById('f-text').value = st.text;
+  document.getElementById('f-stock').checked = st.in_stock;
+  document.getElementById('d-more').open = !!(st.text || st.in_stock);
+}
+function render() {
+  const st = readState();
+  const {hit, counts} = search(st);
+  const pages = Math.max(1, Math.ceil(hit.length / PAGE)), page = Math.min(st.page, pages);
+  fillSidebar(st, counts);
+  document.title = (st.q || 'Furniture') + ' · Room';
+  const ch = chips(st);
+  const pageUrl = n => toParams({...st, page: n});
+  let pager = '';
+  if (pages > 1) {
+    pager = `<nav class="pager" aria-label="Pages">` + (page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a>` : '');
+    for (let n = Math.max(1, page - 2); n <= Math.min(pages, page + 2); n++)
+      pager += n === page ? `<span class="cur" aria-current="page">${n}</span>` : `<a href="${pageUrl(n)}">${n}</a>`;
+    pager += (page < pages ? `<a href="${pageUrl(page + 1)}">Next</a>` : '') + `</nav>`;
+  }
+  document.getElementById('main').innerHTML = `
+    <div class="head">
+      <div class="count">${fmt(hit.length)}<small>${hit.length === 1 ? 'piece' : 'pieces'}</small></div>
+      <label class="sort">Sort <select id="sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    </div>
+    <nav class="stores" aria-label="Results by store">${D.vendors.filter(v => counts[v]).map(v =>
+      `<a class="store ${st.vendors.length === 1 && st.vendors[0] === v ? 'on' : ''}" href="${with_(st, {vendors: [v]})}">${D.labels[v]}<b>${counts[v]}</b></a>`).join('')}</nav>
+    ${ch.length ? `<div class="chips">${ch.map(([l, u]) => `<a class="chip" href="${u}" aria-label="Remove ${esc(l)}">${esc(l)}<i aria-hidden="true">✕</i></a>`).join('')}<a class="clear" href="./">Clear all</a></div>` : ''}
+    ${hit.length ? `<div class="grid">${hit.slice((page - 1) * PAGE, page * PAGE).map(card).join('')}</div>${pager}`
+      : `<div class="empty"><h2>Nothing matches yet</h2><p>Remove a filter above, or widen the size tolerance to ± 5 cm.</p></div>`}`;
+  document.getElementById('sort').onchange = e => go(toParams({...st, sort: e.target.value, page: 1}), true);
+}
+
+// ---------- events ----------
+function fromForm() {
+  const fd = new FormData(document.getElementById('filters')), st = readState();
+  const n = k => { const v = fd.get(k); return v === '' || v === null ? null : +v; };
+  return {q: st.q, text: (fd.get('text') || '').trim(), category: fd.get('category') || null,
+    sizes: parseSizes(fd.get('sizes')), tol: n('tol') ?? D.tol, bed_size: fd.get('bed_size') || null,
+    price_min: n('price_min'), price_max: n('price_max'), colours: fd.getAll('colour'), vendors: fd.getAll('vendor'),
+    in_stock: fd.get('in_stock') === '1', sort: st.sort, page: 1};
+}
+document.getElementById('filters').addEventListener('submit', e => { e.preventDefault(); document.body.classList.remove('drawer'); go(toParams(fromForm())); });
+document.getElementById('filters').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio], select')) go(toParams(fromForm()), true); });
+document.getElementById('searchform').addEventListener('submit', e => {
+  e.preventDefault(); const q = document.getElementById('q').value.trim();
+  go(q ? '?q=' + encodeURIComponent(q) : './');
+});
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="?"], a[href="./"]');
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go(a.getAttribute('href')); }
+});
+addEventListener('popstate', render);
+const btn = document.querySelector('.totop');
+addEventListener('scroll', () => btn.classList.toggle('show', scrollY > 700), {passive: true});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('drawer'); });
+
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d;
+  const terms = Object.keys(d.keywords).sort((a, b) => b.length - a.length).map(reEsc);
+  D.catRx = new RegExp('\\b(' + terms.join('|') + ')\\b', 'i');
+  const cols = [...Object.keys(d.synonyms), ...d.colours].sort((a, b) => b.length - a.length).map(reEsc);
+  D.colRx = new RegExp('\\b(' + cols.join('|') + ')\\b', 'gi');
+  ROWS = d.rows.map((a, i) => {
+    const r = {i}; d.cols.forEach((c, j) => r[c] = a[j]);
+    r.vendor = d.vendors[a[0]];
+    r.tl = (r.title || '').toLowerCase();
+    r.hay = [r.title, r.colour_raw, r.category_norm && r.category_norm.replace(/_/g, ' ')].join(' ').toLowerCase();
+    r.mat = matPair(r.mattress_cm);
+    return r;
+  });
+  document.getElementById('updated').textContent = `${fmt(ROWS.length)} pieces · updated ${d.updated}`;
+  render();
+}).catch(() => { document.getElementById('main').innerHTML = '<div class="empty"><h2>Couldn’t load the catalogue</h2><p>Refresh the page to try again.</p></div>'; });
+</script>
+</body>
+</html>
